@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>BD Tube - Watch Together</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f7f7f7;color:#171717}
+header{height:65px;background:white;display:flex;align-items:center;justify-content:space-between;padding:0 15px;position:sticky;top:0;z-index:10}
+.logo{font-size:25px;font-weight:900;color:#e52535}
+.search{width:42%;padding:11px;border:1px solid #ddd;border-radius:25px}
+nav{display:flex;gap:10px;padding:12px;overflow:auto;background:white;position:sticky;top:65px;z-index:9}
+nav button{border:0;padding:10px 18px;border-radius:20px;background:#eee;white-space:nowrap}
+nav button.active{background:#171717;color:white}
+main{max-width:900px;margin:auto;padding:12px;padding-bottom:90px}
+.page{display:none}.page.active{display:block}
+.card{background:white;border-radius:13px;margin:15px 0;overflow:hidden}
+.thumb{height:210px;background:linear-gradient(135deg,#151515,#d92135);display:flex;align-items:center;justify-content:center;color:white;font-size:35px;font-weight:bold}
+.info{padding:13px}
+.info h3{margin:0 0 8px;font-size:17px}
+.meta{font-size:13px;color:#777}
+.actions{display:flex;gap:10px;padding:0 13px 13px}
+.actions button{border:0;background:#f0f0f0;padding:9px 13px;border-radius:20px}
+.uploadbox{background:white;padding:18px;border-radius:14px}
+input,textarea{width:100%;padding:12px;margin:9px 0;border:1px solid #ddd;border-radius:8px}
+.primary{background:#e52535;color:white;border:0;padding:12px 20px;border-radius:9px}
+footer{position:fixed;bottom:0;left:0;width:100%;height:65px;background:white;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #ddd;z-index:20}
+footer button{border:0;background:none;font-size:12px}
+footer span{display:block;font-size:21px;margin-bottom:4px}
+video{width:100%;border-radius:10px}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">▶ BD Tube</div>
+<input class="search" id="search" placeholder="Search videos" oninput="searchVideos()">
+</header>
+
+<nav>
+<button class="active" onclick="showPage('home',this)">All</button>
+<button onclick="showPage('gaming',this)">Gaming</button>
+<button onclick="showPage('anime',this)">Anime</button>
+<button onclick="showPage('music',this)">Music</button>
+</nav>
+
+<main>
+
+<section id="home" class="page active">
+<h2>Discover videos</h2>
+<div id="videoList">
+<div class="card">
+<div class="thumb">BD TUBE 🇧🇩</div>
+<div class="info">
+<h3>Welcome to BD Tube!</h3>
+<div class="meta">BD Tube Official · Welcome video</div>
+</div>
+<div class="actions">
+<button onclick="like(this)">👍 0</button>
+<button onclick="comment()">💬 Comment</button>
+<button onclick="share()">↗ Share</button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="gaming" class="page">
+<h2>🎮 Gaming</h2>
+<p>Gaming videos will appear here.</p>
+</section>
+
+<section id="anime" class="page">
+<h2>🎬 Anime</h2>
+<p>Anime videos will appear here.</p>
+</section>
+
+<section id="music" class="page">
+<h2>🎵 Music</h2>
+<p>Music videos will appear here.</p>
+</section>
+
+<section id="shorts" class="page">
+<h2>▶ Shorts</h2>
+<p>Short videos will appear here.</p>
+</section>
+
+<section id="upload" class="page">
+<h2>Upload Video</h2>
+<div class="uploadbox">
+<input id="title" placeholder="Video title">
+<textarea id="description" placeholder="Video description"></textarea>
+<input type="file" id="videoFile" accept="video/*">
+<button class="primary" onclick="uploadVideo()">Preview Video</button>
+<p id="message"></p>
+<video id="preview" controls style="display:none"></video>
+</div>
+</section>
+
+<section id="profile" class="page">
+<h2>👤 My Profile</h2>
+<div class="uploadbox">
+<h3>BD Tube Creator</h3>
+<p>Welcome to your profile.</p>
+</div>
+</section>
+
+</main>
+
+<footer>
+<button onclick="showPage('home')"><span>🏠</span>Home</button>
+<button onclick="showPage('shorts')"><span>▶️</span>Shorts</button>
+<button onclick="showPage('upload')"><span>➕</span>Upload</button>
+<button onclick="showPage('profile')"><span>👤</span>Profile</button>
+</footer>
+
+<script>
+function showPage(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+if(btn)btn.classList.add('active');
+}
+
+function like(btn){
+let n=Number(btn.textContent.match(/\d+/)[0]);
+btn.textContent='👍 '+(n+1);
+}
+
+function comment(){
+let c=prompt('Write your comment');
+if(c)alert('Comment preview: '+c);
+}
+
+function share(){
+if(navigator.share){
+navigator.share({title:'BD Tube',text:'Watch videos on BD Tube'});
+}else{
+alert('Welcome to BD Tube');
+}
+}
+
+function uploadVideo(){
+let file=document.getElementById('videoFile').files[0];
+let title=document.getElementById('title').value;
+let preview=document.getElementById('preview');
+if(!file||!title){
+document.getElementById('message').textContent='Enter title and select a video.';
+return;
+}
+preview.src=URL.createObjectURL(file);
+preview.style.display='block';
+document.getElementById('message').textContent='Video preview ready!';
+}
+
+function searchVideos(){
+let q=document.getElementById('search').value.toLowerCase();
+document.querySelectorAll('#videoList .card').forEach(card=>{
+card.style.display=card.textContent.toLowerCase().includes(q)?'':'none';
+});
+}
+</script>
+
+</body>
+</html>
