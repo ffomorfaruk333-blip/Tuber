@@ -1,335 +1,491 @@
+<!-- BD Tube professional refresh: preserves the original core features -->
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#ffffff">
-<title>BD Tube - Watch Together</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>BD Tube — ভিডিও দেখুন ও শেয়ার করুন</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
 <style>
+:root{--bg:#0b0d12;--panel:#141821;--panel2:#1b2230;--text:#f4f6fb;--muted:#9aa4b5;--line:#2a3241;--red:#ef3340;--red2:#c91f2c;--radius:16px}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f7f7f7;color:#171717}
-header{min-height:65px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 15px;position:sticky;top:0;z-index:10}
-.logo{font-size:24px;font-weight:900;color:#e52535;white-space:nowrap}
-.search{width:min(48%,420px);padding:11px;border:1px solid #ddd;border-radius:25px}
-nav{display:flex;gap:8px;padding:12px;overflow:auto;background:#fff;position:sticky;top:65px;z-index:9}
-nav button,.actions button{border:0;padding:10px 16px;border-radius:20px;background:#eee;white-space:nowrap;cursor:pointer}
-nav button.active{background:#171717;color:#fff}
-main{max-width:950px;margin:auto;padding:12px 12px 100px}
-.page{display:none}.page.active{display:block}
-.card,.uploadbox{background:#fff;border-radius:13px;margin:15px 0;overflow:hidden}
-.thumb{width:100%;height:210px;object-fit:cover;background:linear-gradient(135deg,#151515,#d92135);display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;font-weight:bold}
-.info{padding:13px}.info h3{margin:0 0 8px;font-size:17px}
-.meta{font-size:13px;color:#777}
-.actions{display:flex;gap:10px;padding:0 13px 13px;flex-wrap:wrap}
-.uploadbox{padding:18px}
-input,textarea,select{width:100%;padding:12px;margin:9px 0;border:1px solid #ddd;border-radius:8px;font:inherit;background:#fff}
-textarea{min-height:90px;resize:vertical}
-.primary{background:#e52535;color:#fff;border:0;padding:12px 20px;border-radius:9px;cursor:pointer}
-.secondary{background:#eee;color:#171717;border:0;padding:11px 16px;border-radius:9px;cursor:pointer}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
-footer{position:fixed;bottom:0;left:0;width:100%;height:65px;background:#fff;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #ddd;z-index:20}
-footer button{border:0;background:none;font-size:12px;cursor:pointer}
-footer span{display:block;font-size:21px;margin-bottom:4px}
-video{width:100%;max-height:520px;background:#000;border-radius:10px}
-.status{font-size:14px;line-height:1.5;margin:10px 0;color:#555;overflow-wrap:anywhere}
-.empty{text-align:center;padding:25px;color:#777}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.row>*{flex:1}
-small{color:#777}
-@media(max-width:520px){header{flex-wrap:wrap}.search{width:100%;order:2}nav{top:105px}.thumb{height:190px}}
+header{height:70px;position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:18px;padding:0 22px;background:rgba(11,13,18,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.logo{display:flex;align-items:center;gap:9px;color:var(--text);font-weight:900;font-size:23px;white-space:nowrap;cursor:pointer}
+.logo-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--red);color:white;font-size:18px}
+.search-wrap{width:min(520px,52vw);margin:auto;position:relative}
+.search{width:100%;border:1px solid var(--line);border-radius:999px;padding:12px 18px;background:var(--panel);color:var(--text);outline:none}
+.search:focus,input:focus,textarea:focus,select:focus{border-color:#65748c;outline:none}
+.header-right{display:flex;gap:9px;align-items:center}
+.btn{border:0;border-radius:11px;padding:10px 15px;font-weight:700;transition:.15s}
+.btn-primary{background:var(--red);color:white}.btn-primary:hover{background:var(--red2)}
+.btn-soft{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn-soft:hover{background:#252e3d}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-weight:800}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1500px;margin:auto}
+aside{position:sticky;top:70px;height:calc(100vh - 70px);padding:22px 14px;border-right:1px solid var(--line)}
+.nav-btn{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:var(--muted);padding:13px 15px;border-radius:12px;text-align:left;margin:4px 0;font-weight:650}
+.nav-btn:hover,.nav-btn.active{background:var(--panel2);color:var(--text)}
+.nav-btn.active .nav-icon{color:var(--red)}
+.nav-icon{width:23px;text-align:center;font-size:18px}
+main{min-width:0;padding:26px clamp(15px,3vw,38px) 100px}
+.page{display:none}.page.active{display:block}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 20px}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0;font-weight:850}
+h2{margin:0 0 15px;font-size:22px}
+.sub{color:var(--muted);margin:7px 0 0}
+.categories{display:flex;gap:9px;overflow:auto;padding:2px 0 17px;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
+.cat{border:1px solid var(--line);border-radius:999px;padding:8px 16px;background:var(--panel);color:var(--muted);white-space:nowrap}
+.cat.active{background:#f4f6fb;color:#111827;border-color:#f4f6fb}
+.video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.video-card{min-width:0;background:transparent}
+.thumb-wrap{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#242b3b,#5d1825)}
+.thumb{width:100%;height:100%;object-fit:cover;display:block}
+.thumb-fallback{display:grid;place-items:center;height:100%;font-size:28px;font-weight:900;color:white}
+.duration-label{position:absolute;right:9px;bottom:9px;background:#000c;color:white;border-radius:6px;padding:2px 7px;font-size:12px}
+.video-info{display:flex;gap:12px;padding:12px 2px 0}
+.channel-dot{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);color:#ff7a84;font-weight:900}
+.video-title{font-size:15px;font-weight:750;line-height:1.4;margin:0 0 6px;overflow-wrap:anywhere}
+.video-meta{font-size:12px;color:var(--muted)}
+.video-desc{font-size:13px;color:var(--muted);margin:8px 0 0;overflow-wrap:anywhere}
+.card-actions{display:flex;gap:8px;margin:10px 0 0 50px;flex-wrap:wrap}
+.card-actions button{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:6px 10px;border-radius:8px;font-size:12px}
+.card-actions button:hover{color:white}
+.empty,.notice{background:var(--panel);border:1px solid var(--line);padding:24px;border-radius:14px;color:var(--muted);text-align:center}
+.form-card{max-width:720px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,3vw,28px)}
+label{display:block;font-weight:700;margin:15px 0 6px}
+input,textarea,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#0e121a;color:var(--text)}
+textarea{min-height:110px;resize:vertical}
+input[type=file]{padding:10px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.status{color:var(--muted);font-size:13px;overflow-wrap:anywhere;margin:12px 0}
+.progress{height:9px;background:#252c39;border-radius:99px;overflow:hidden;margin:10px 0}
+.progress-bar{height:100%;width:0;background:var(--red);transition:width .2s}
+.player-card{max-width:1000px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.player-card video{width:100%;max-height:70vh;background:#000;display:block}
+.player-content{padding:20px}
+.player-title{font-size:24px;font-weight:850;margin:0 0 8px}
+.player-actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.profile-head{display:flex;align-items:center;gap:15px;margin-bottom:20px}
+.profile-avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--red);font-size:25px;font-weight:900}
+.bottom-nav{display:none}
+footer{color:var(--muted);font-size:12px;padding:30px 0;text-align:center}
+.room-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin:18px 0}
+.room-code{font-size:22px;font-weight:900;letter-spacing:2px;margin:3px 0;color:#ff7a84}
+.room-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.room-role{font-size:12px;background:#243246;border-radius:999px;padding:7px 11px;color:#d9e7ff}
+.room-check{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px;color:var(--muted)}
+.room-check input{width:auto}
+.room-chat{height:230px;overflow:auto;border:1px solid var(--line);background:#0e121a;border-radius:12px;padding:12px}
+.chat-message{margin:8px 0;overflow-wrap:anywhere}.chat-message strong{color:#ff7a84}.chat-message small{color:var(--muted);margin-left:7px}
+.chat-compose{display:flex;gap:9px;margin-top:10px}.chat-compose input{min-width:0}
+@media(max-width:1100px){.video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:190px minmax(0,1fr)}}
+@media(max-width:700px){header{height:auto;min-height:64px;padding:10px 14px;flex-wrap:wrap;gap:10px}.logo{font-size:20px}.search-wrap{order:3;width:100%;max-width:none}.header-right{margin-left:auto}.layout{display:block}aside{display:none}main{padding:20px 14px 95px}.video-grid{grid-template-columns:1fr;gap:25px}.bottom-nav{position:fixed;display:flex;bottom:0;left:0;right:0;z-index:40;background:rgba(17,21,29,.97);border-top:1px solid var(--line);justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}.bottom-nav button{background:none;border:0;color:var(--muted);font-size:11px;display:grid;gap:3px;place-items:center;min-width:55px}.bottom-nav button span{font-size:20px}.bottom-nav button.active{color:white}.form-row{grid-template-columns:1fr}.page-head{align-items:flex-start}}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">▶ BD Tube</div>
-  <input class="search" id="search" placeholder="ভিডিও খুঁজুন..." oninput="renderVideos()">
+  <div class="logo" onclick="showPage('home')"><span class="logo-mark">▶</span> BD Tube</div>
+  <div class="search-wrap"><input id="search" class="search" placeholder="ভিডিও খুঁজুন..." aria-label="ভিডিও খুঁজুন"></div>
+  <div class="header-right"><button class="btn btn-primary" onclick="showPage('upload')">＋ আপলোড</button><button id="headerProfile" class="avatar" onclick="showPage('profile')" title="Profile">👤</button></div>
 </header>
 
-<nav id="categoryNav">
-  <button class="active" data-category="All" onclick="setCategory('All',this)">সব</button>
-  <button data-category="Gaming" onclick="setCategory('Gaming',this)">Gaming</button>
-  <button data-category="Anime" onclick="setCategory('Anime',this)">Anime</button>
-  <button data-category="Music" onclick="setCategory('Music',this)">Music</button>
-  <button data-category="Other" onclick="setCategory('Other',this)">Other</button>
-</nav>
+<div class="layout">
+<aside>
+  <button class="nav-btn active" data-page="home" onclick="showPage('home')"><span class="nav-icon">⌂</span> Home</button>
+  <button class="nav-btn" data-page="shorts" onclick="showPage('shorts')"><span class="nav-icon">▶</span> Shorts</button>
+  <button class="nav-btn" data-page="together" onclick="showPage('together')"><span class="nav-icon">👥</span> Watch Together</button>
+  <button class="nav-btn" data-page="upload" onclick="showPage('upload')"><span class="nav-icon">＋</span> Upload Video</button>
+  <button class="nav-btn" data-page="profile" onclick="showPage('profile')"><span class="nav-icon">♙</span> My Profile</button>
+  <div style="border-top:1px solid var(--line);margin:18px 8px"></div>
+  <p class="sub" style="padding:0 14px;font-size:12px">BD Tube · Watch & Share</p>
+</aside>
 
 <main>
   <section id="home" class="page active">
-    <h2>Discover videos</h2>
-    <div id="videoList"><p class="empty">ভিডিও লোড হচ্ছে...</p></div>
+    <div class="page-head"><div><h1>Discover Videos</h1><p class="sub">তোমার পছন্দের ভিডিও খুঁজে দেখো</p></div><button class="btn btn-soft" onclick="loadVideos()">↻ Refresh</button></div>
+    <div id="categoryNav" class="categories">
+      <button class="cat active" data-category="All" onclick="setCategory('All',this)">সব ভিডিও</button>
+      <button class="cat" data-category="Gaming" onclick="setCategory('Gaming',this)">Gaming</button>
+      <button class="cat" data-category="Anime" onclick="setCategory('Anime',this)">Anime</button>
+      <button class="cat" data-category="Music" onclick="setCategory('Music',this)">Music</button>
+      <button class="cat" data-category="Other" onclick="setCategory('Other',this)">Other</button>
+    </div>
+    <div id="videoList"><div class="empty">ভিডিও লোড হচ্ছে...</div></div>
   </section>
 
   <section id="shorts" class="page">
-    <h2>▶ Shorts</h2>
-    <p>এখনো Shorts আলাদা করে চালু করা হয়নি।</p>
+    <div class="page-head"><div><h1>▶ Shorts</h1><p class="sub">সাম্প্রতিক ভিডিওগুলো দেখো</p></div></div>
+    <div id="shortsList"><div class="empty">ভিডিও লোড হচ্ছে...</div></div>
+    <p class="status">নোট: এখানে বর্তমানে প্রকাশিত ভিডিও দেখানো হয়। আলাদা Shorts upload ও vertical player এখনো যোগ করা হয়নি।</p>
+  </section>
+
+  <section id="watch" class="page">
+    <div class="page-head"><button class="btn btn-soft" onclick="showPage('home')">← ফিরে যাও</button></div>
+    <div id="watchContent"></div>
+  </section>
+
+  <section id="together" class="page">
+    <div class="page-head"><div><h1>👥 Watch Together</h1><p class="sub">বন্ধুদের সঙ্গে একই ভিডিও একসাথে দেখো—Play, Pause ও Seek সিঙ্ক হবে।</p></div></div>
+    <div class="form-card">
+      <h2>একটি Room তৈরি বা Join করো</h2>
+      <p class="status">Room তৈরি করতে আগে কোনো ভিডিও খুলে “Watch Together” বেছে নাও। বন্ধু Room ID দিয়ে Join করতে পারবে।</p>
+      <label for="roomVideoSelect">ভিডিও নির্বাচন</label><select id="roomVideoSelect"><option value="">ভিডিও লোড হচ্ছে...</option></select>
+      <div class="form-row"><button class="btn btn-primary" onclick="createWatchRoom()">＋ নতুন Room তৈরি</button><button class="btn btn-soft" onclick="joinWatchRoomPrompt()">Room ID দিয়ে Join</button></div>
+      <label for="roomCodeInput">Room ID</label><input id="roomCodeInput" placeholder="বন্ধুর দেওয়া Room ID লিখো">
+      <p id="roomStatus" class="status" aria-live="polite">Room এখনো শুরু হয়নি।</p>
+      <div id="roomPanel" style="display:none">
+        <div class="room-banner"><div><strong>Room ID</strong><p id="roomCodeDisplay" class="room-code"></p></div><button class="btn btn-soft" onclick="copyRoomLink()">↗ Invite Link Copy</button></div>
+        <div class="room-tools"><span id="roomRole" class="room-role">Room member</span><button class="btn btn-soft" onclick="leaveWatchRoom()">Room Leave</button></div>
+        <div class="form-row"><label class="room-check"><input id="roomSyncToggle" type="checkbox" checked> Playback sync চালু</label><label class="room-check"><input id="roomHostOnlyToggle" type="checkbox" checked> শুধু Host control করবে</label></div>
+        <h2 style="margin-top:20px">Room Chat</h2>
+        <div id="roomChat" class="room-chat" aria-live="polite"><div class="status">Room chat শুরু করো।</div></div>
+        <div class="chat-compose"><input id="roomChatInput" maxlength="500" placeholder="মেসেজ লিখো…"><button class="btn btn-primary" onclick="sendRoomChat()">Send</button></div>
+      </div>
+    </div>
+    <div id="roomPlayerWrap" style="display:none;margin-top:22px"></div>
   </section>
 
   <section id="upload" class="page">
-    <h2>ভিডিও আপলোড</h2>
-    <div class="uploadbox">
-      <div id="uploadAuthNotice" class="status">ভিডিও আপলোড করতে আগে Login করুন।</div>
-      <label>ভিডিওর নাম</label>
-      <input id="title" maxlength="120" placeholder="ভিডিওর শিরোনাম">
-      <label>বিবরণ</label>
-      <textarea id="description" placeholder="ভিডিও সম্পর্কে লিখুন"></textarea>
-      <label>ক্যাটাগরি</label>
-      <select id="category">
-        <option>Gaming</option><option>Anime</option><option>Music</option><option>Other</option>
-      </select>
-      <label>ভিডিও ফাইল</label>
-      <input type="file" id="videoFile" accept="video/mp4,video/webm,video/quicktime">
-      <label>Thumbnail (ঐচ্ছিক)</label>
-      <input type="file" id="thumbnailFile" accept="image/jpeg,image/png,image/webp">
-      <button class="primary" id="uploadButton" onclick="uploadVideo()">ভিডিও আপলোড করুন</button>
-      <p id="uploadMessage" class="status"></p>
-      <video id="preview" controls style="display:none"></video>
-      <small>সর্বোচ্চ ফাইল সাইজ 500 MB। ভালো ইন্টারনেট সংযোগ ব্যবহার করুন।</small>
+    <div class="page-head"><div><h1>ভিডিও আপলোড</h1><p class="sub">তোমার ভিডিও BD Tube-এ প্রকাশ করো</p></div></div>
+    <div class="form-card">
+      <p id="uploadAuthNotice" class="status">ভিডিও আপলোড করতে Profile থেকে Login করো।</p>
+      <label for="title">ভিডিওর নাম *</label><input id="title" maxlength="120" placeholder="ভিডিওর শিরোনাম">
+      <label for="description">বিবরণ</label><textarea id="description" maxlength="5000" placeholder="ভিডিও সম্পর্কে লিখো"></textarea>
+      <label for="category">ক্যাটাগরি *</label><select id="category"><option>Gaming</option><option>Anime</option><option>Music</option><option>Other</option></select>
+      <label for="videoFile">ভিডিও ফাইল * (সর্বোচ্চ 500 MB)</label><input type="file" id="videoFile" accept="video/mp4,video/webm,video/quicktime">
+      <label for="thumbnailFile">Thumbnail (ঐচ্ছিক JPG / PNG / WEBP)</label><input type="file" id="thumbnailFile" accept="image/jpeg,image/png,image/webp">
+      <video id="preview" controls style="display:none;width:100%;max-height:300px;margin-top:12px;border-radius:12px;background:#000"></video>
+      <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+      <p id="uploadMessage" class="status" aria-live="polite"></p>
+      <button class="btn btn-primary" id="uploadButton" onclick="uploadVideo()">ভিডিও আপলোড করুন</button>
+      <p class="status">বড় ফাইলের জন্য resumable upload ব্যবহার করা হচ্ছে। আপলোড চলাকালে পেজ খোলা রাখো।</p>
     </div>
   </section>
 
   <section id="profile" class="page">
-    <h2>👤 My Profile</h2>
-    <div class="uploadbox">
-      <div id="userStatus" class="status">অ্যাকাউন্টের অবস্থা দেখা হচ্ছে...</div>
+    <div class="page-head"><div><h1>My Profile</h1><p class="sub">অ্যাকাউন্ট ও তোমার ভিডিও</p></div></div>
+    <div class="form-card">
+      <div class="profile-head"><div class="profile-avatar">BD</div><div><h2 style="margin:0">BD Tube Account</h2><p id="userStatus" class="sub">অ্যাকাউন্টের অবস্থা দেখা হচ্ছে...</p></div></div>
       <div id="authForms">
-        <h3>Login</h3>
-        <input id="email" type="email" autocomplete="email" placeholder="আপনার ইমেইল">
-        <input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
-        <div class="row">
-          <button class="primary" onclick="signIn()">Login</button>
-          <button class="secondary" onclick="signUp()">নতুন অ্যাকাউন্ট খুলুন</button>
-        </div>
+        <h2>Login</h2>
+        <label for="email">ইমেইল</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com">
+        <label for="password">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="পাসওয়ার্ড">
+        <div class="form-row"><button class="btn btn-primary" onclick="signIn()">Login</button><button class="btn btn-soft" onclick="signUp()">নতুন অ্যাকাউন্ট খুলুন</button></div>
       </div>
-      <button class="secondary" id="signOutButton" onclick="signOut()" style="display:none">Logout</button>
-      <p id="authMessage" class="status"></p>
+      <button class="btn btn-soft" id="signOutButton" onclick="signOut()" style="display:none">Logout</button>
+      <p id="authMessage" class="status" aria-live="polite"></p>
     </div>
+    <h2 style="margin-top:28px">আমার আপলোড</h2><div id="myVideos"><div class="empty">Login করলে তোমার ভিডিও দেখা যাবে।</div></div>
   </section>
+  <footer>BD Tube · Video sharing & live Watch Together</footer>
 </main>
+</div>
 
-<footer>
-  <button onclick="showPage('home')"><span>🏠</span>Home</button>
-  <button onclick="showPage('shorts')"><span>▶️</span>Shorts</button>
-  <button onclick="showPage('upload')"><span>➕</span>Upload</button>
-  <button onclick="showPage('profile')"><span>👤</span>Profile</button>
-</footer>
+<nav class="bottom-nav">
+  <button class="active" data-page="home" onclick="showPage('home')"><span>⌂</span>Home</button>
+  <button data-page="shorts" onclick="showPage('shorts')"><span>▶</span>Shorts</button>
+  <button data-page="together" onclick="showPage('together')"><span>👥</span>Together</button>
+  <button data-page="upload" onclick="showPage('upload')"><span>＋</span>Upload</button>
+  <button data-page="profile" onclick="showPage('profile')"><span>♙</span>Profile</button>
+</nav>
 
 <script>
-/* BD TUBE SUPABASE SETTINGS */
+/* Supabase settings: তোমার existing project / key / bucket অপরিবর্তিত */
 const BD_TUBE_URL = "https://lkucknohutrpumlipzae.supabase.co";
 const BD_TUBE_KEY = "sb_publishable__HkrqPL9ZFYBVK51_B8WnQ_WvtLuQuV";
 const BUCKET = "bdtube-videos";
+const MAX_VIDEO_SIZE = 500 * 1024 * 1024;
 
 const { createClient } = window.supabase;
 const bdTube = createClient(BD_TUBE_URL, BD_TUBE_KEY);
+let currentUser = null, allVideos = [], activeCategory = "All", uploadInProgress = false;
 
-let currentUser = null;
-let allVideos = [];
-let activeCategory = "All";
-
-function showPage(id) {
-  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
-  if (id === "upload") updateUploadAccess();
+const $ = id => document.getElementById(id);
+function safeText(value){return String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function publicUrl(path){return bdTube.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
+function formatDate(value){try{return new Date(value).toLocaleDateString("bn-BD",{year:"numeric",month:"short",day:"numeric"});}catch{return "";}}
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
+  document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+  if(id==="upload") updateUploadAccess();
+  if(id==="profile") renderMyVideos();
+  if(id==="together") populateRoomVideos();
+  window.scrollTo({top:0,behavior:"smooth"});
 }
-function setCategory(category, button) {
-  activeCategory = category;
-  document.querySelectorAll("#categoryNav button").forEach(b => b.classList.remove("active"));
-  if (button) button.classList.add("active");
-  showPage("home");
+function setCategory(category,button){
+  activeCategory=category;
+  document.querySelectorAll("#categoryNav .cat").forEach(b=>b.classList.toggle("active",b===button));
   renderVideos();
 }
-function safeText(value) {
-  return String(value ?? "").replace(/[&<>"']/g, ch => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[ch]));
+function videoCard(v,compact=false){
+  const thumb = v.thumbnail_path ? `<img class="thumb" loading="lazy" src="${safeText(publicUrl(v.thumbnail_path))}" alt="${safeText(v.title)} thumbnail">` : `<div class="thumb-fallback">▶ BD TUBE</div>`;
+  return `<article class="video-card">
+    <div class="thumb-wrap" role="button" tabindex="0" onclick="openVideo('${safeText(v.id)}')" onkeydown="if(event.key==='Enter')openVideo('${safeText(v.id)}')">${thumb}</div>
+    <div class="video-info"><div class="channel-dot">▶</div><div style="min-width:0;flex:1">
+      <h3 class="video-title"><a href="#video-${encodeURIComponent(v.id)}" style="color:inherit;text-decoration:none" onclick="openVideo('${safeText(v.id)}');return false">${safeText(v.title)}</a></h3>
+      <div class="video-meta">${safeText(v.category||"Other")} · ${formatDate(v.created_at)}</div>
+      ${!compact&&v.description?`<p class="video-desc">${safeText(v.description.slice(0,160))}${v.description.length>160?"…":""}</p>`:""}
+    </div></div>
+    <div class="card-actions"><button onclick="shareVideo('${safeText(v.id)}')">↗ Share</button>${currentUser&&currentUser.id===v.owner_id?`<button onclick="deleteVideo('${safeText(v.id)}')">🗑 Delete</button>`:""}</div>
+  </article>`;
 }
-function publicUrl(path) {
-  return bdTube.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+function renderVideos(){
+  const q=$("search").value.trim().toLowerCase();
+  const filtered=allVideos.filter(v=>(activeCategory==="All"||v.category===activeCategory)&&(`${v.title||""} ${v.description||""}`).toLowerCase().includes(q));
+  $("videoList").innerHTML=filtered.length?`<div class="video-grid">${filtered.map(v=>videoCard(v)).join("")}</div>`:`<div class="empty">কোনো ভিডিও পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজে দেখো।</div>`;
+  $("shortsList").innerHTML=allVideos.length?`<div class="video-grid">${allVideos.map(v=>videoCard(v,true)).join("")}</div>`:`<div class="empty">এখনো কোনো ভিডিও নেই।</div>`;
 }
-async function loadVideos() {
-  const { data, error } = await bdTube.from("videos")
-    .select("id,owner_id,title,description,category,video_path,thumbnail_path,created_at")
-    .eq("status", "published")
-    .order("created_at", { ascending: false });
-  if (error) {
-    document.getElementById("videoList").innerHTML =
-      '<p class="empty">ভিডিও লোড করা যায়নি: ' + safeText(error.message) + '</p>';
-    return;
-  }
-  allVideos = data || [];
-  renderVideos();
+async function loadVideos(){
+  $("videoList").innerHTML='<div class="empty">ভিডিও লোড হচ্ছে...</div>';
+  const {data,error}=await bdTube.from("videos").select("id,owner_id,title,description,category,video_path,thumbnail_path,created_at").eq("status","published").order("created_at",{ascending:false});
+  if(error){$("videoList").innerHTML=`<div class="empty">ভিডিও লোড করা যায়নি: ${safeText(error.message)}</div>`;return;}
+  allVideos=data||[];renderVideos();renderMyVideos();handleDeepLink();
 }
-function renderVideos() {
-  const q = document.getElementById("search").value.trim().toLowerCase();
-  const filtered = allVideos.filter(v =>
-    (activeCategory === "All" || v.category === activeCategory) &&
-    ((v.title || "").toLowerCase().includes(q) ||
-     (v.description || "").toLowerCase().includes(q))
-  );
-  const list = document.getElementById("videoList");
-  if (!filtered.length) {
-    list.innerHTML = '<p class="empty">এখনো কোনো ভিডিও পাওয়া যায়নি।</p>';
-    return;
-  }
-  list.innerHTML = filtered.map(v => {
-    const thumb = v.thumbnail_path
-      ? '<img class="thumb" src="' + safeText(publicUrl(v.thumbnail_path)) + '" alt="Thumbnail">'
-      : '<div class="thumb">▶ BD TUBE</div>';
-    return '<article class="card">' + thumb +
-      '<div class="info"><h3>' + safeText(v.title) + '</h3>' +
-      '<div class="meta">' + safeText(v.category) + ' · ' +
-      safeText(new Date(v.created_at).toLocaleDateString()) + '</div>' +
-      (v.description ? '<p>' + safeText(v.description) + '</p>' : '') +
-      '<video controls preload="metadata" src="' + safeText(publicUrl(v.video_path)) + '"></video></div>' +
-      '<div class="actions"><button onclick="shareVideo(' + JSON.stringify(v.id) + ')">↗ Share</button>' +
-      (currentUser && currentUser.id === v.owner_id
-        ? '<button onclick="deleteVideo(' + JSON.stringify(v.id) + ')">🗑 Delete</button>' : '') +
-      '</div></article>';
-  }).join("");
+async function refreshAuth(){
+  const {data,error}=await bdTube.auth.getSession();
+  if(error) console.warn(error);
+  currentUser=data.session?.user||null;
+  $("userStatus").textContent=currentUser?`Login করা আছে: ${currentUser.email}`:"তুমি এখনো Login করোনি।";
+  $("authForms").style.display=currentUser?"none":"block";
+  $("signOutButton").style.display=currentUser?"inline-block":"none";
+  $("headerProfile").textContent=currentUser?(currentUser.email?.[0]?.toUpperCase()||"U"):"👤";
+  updateUploadAccess();renderVideos();renderMyVideos();
 }
-async function refreshAuth() {
-  const { data } = await bdTube.auth.getSession();
-  currentUser = data.session ? data.session.user : null;
-  document.getElementById("userStatus").textContent = currentUser
-    ? "Login করা আছে: " + currentUser.email
-    : "আপনি এখনো Login করেননি।";
-  document.getElementById("authForms").style.display = currentUser ? "none" : "block";
-  document.getElementById("signOutButton").style.display = currentUser ? "inline-block" : "none";
-  updateUploadAccess();
-  renderVideos();
+function updateUploadAccess(){
+  $("uploadAuthNotice").textContent=currentUser?"Login সফল। এখন ভিডিও আপলোড করতে পারো।":"ভিডিও আপলোড করতে Profile থেকে আগে Login করো।";
+  $("uploadButton").disabled=!currentUser||uploadInProgress;
 }
-function updateUploadAccess() {
-  const notice = document.getElementById("uploadAuthNotice");
-  const button = document.getElementById("uploadButton");
-  if (!notice || !button) return;
-  notice.textContent = currentUser ? "আপনি Login করেছেন। এখন ভিডিও আপলোড করতে পারবেন।" : "ভিডিও আপলোড করতে Profile থেকে আগে Login করুন।";
-  button.disabled = !currentUser;
-}
-async function signUp() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const msg = document.getElementById("authMessage");
-  if (!email || password.length < 6) { msg.textContent = "সঠিক ইমেইল ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।"; return; }
-  msg.textContent = "অ্যাকাউন্ট তৈরি হচ্ছে...";
-  const { data, error } = await bdTube.auth.signUp({ email, password });
-  if (error) { msg.textContent = error.message; return; }
-  msg.textContent = data.session ? "অ্যাকাউন্ট তৈরি হয়েছে এবং Login হয়েছে।" : "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল কনফার্ম করতে বলা হলে ইনবক্স দেখুন, তারপর Login করুন।";
+async function signUp(){
+  const email=$("email").value.trim(),password=$("password").value,msg=$("authMessage");
+  if(!email||password.length<6){msg.textContent="সঠিক ইমেইল ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দাও।";return;}
+  msg.textContent="অ্যাকাউন্ট তৈরি হচ্ছে...";
+  const {data,error}=await bdTube.auth.signUp({email,password});
+  if(error){msg.textContent=error.message;return;}
+  msg.textContent=data.session?"অ্যাকাউন্ট তৈরি হয়েছে এবং Login হয়েছে।":"অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল কনফার্ম করতে বলা হলে ইনবক্স দেখো, তারপর Login করো।";
   await refreshAuth();
 }
-async function signIn() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const msg = document.getElementById("authMessage");
-  if (!email || !password) { msg.textContent = "ইমেইল ও পাসওয়ার্ড দিন।"; return; }
-  msg.textContent = "Login হচ্ছে...";
-  const { error } = await bdTube.auth.signInWithPassword({ email, password });
-  msg.textContent = error ? error.message : "সফলভাবে Login হয়েছে।";
+async function signIn(){
+  const email=$("email").value.trim(),password=$("password").value,msg=$("authMessage");
+  if(!email||!password){msg.textContent="ইমেইল ও পাসওয়ার্ড দাও।";return;}
+  msg.textContent="Login হচ্ছে...";
+  const {error}=await bdTube.auth.signInWithPassword({email,password});
+  msg.textContent=error?error.message:"সফলভাবে Login হয়েছে।";
+  if(!error)showPage("profile");
   await refreshAuth();
 }
-async function signOut() {
-  const { error } = await bdTube.auth.signOut();
-  document.getElementById("authMessage").textContent = error ? error.message : "Logout হয়েছে।";
+async function signOut(){
+  const {error}=await bdTube.auth.signOut();
+  $("authMessage").textContent=error?error.message:"Logout হয়েছে।";
   await refreshAuth();
 }
-async function uploadVideo() {
-  const msg = document.getElementById("uploadMessage");
-  const button = document.getElementById("uploadButton");
-  const title = document.getElementById("title").value.trim();
-  const description = document.getElementById("description").value.trim();
-  const category = document.getElementById("category").value;
-  const videoFile = document.getElementById("videoFile").files[0];
-  const thumbFile = document.getElementById("thumbnailFile").files[0];
-
-  if (!currentUser) { msg.textContent = "আগে Login করুন।"; return; }
-  if (!title || !videoFile) { msg.textContent = "ভিডিওর নাম লিখুন এবং ভিডিও ফাইল নির্বাচন করুন।"; return; }
-  if (title.length > 120) { msg.textContent = "ভিডিওর নাম সর্বোচ্চ ১২০ অক্ষরের হতে পারবে।"; return; }
-  if (videoFile.size > 500 * 1024 * 1024) { msg.textContent = "ভিডিও ফাইল 500 MB-এর বেশি।"; return; }
-  if (!videoFile.type.startsWith("video/")) { msg.textContent = "একটি সঠিক ভিডিও ফাইল নির্বাচন করুন।"; return; }
-  if (thumbFile && !["image/jpeg","image/png","image/webp"].includes(thumbFile.type)) {
-    msg.textContent = "Thumbnail JPG, PNG অথবা WEBP হতে হবে।"; return;
-  }
-
-  button.disabled = true;
-  msg.textContent = "ভিডিও আপলোড হচ্ছে... পেজ বন্ধ করবেন না।";
-  const folder = currentUser.id;
-  const cleanName = videoFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const videoPath = folder + "/" + crypto.randomUUID() + "-" + cleanName;
-  let thumbnailPath = null;
-
-  const videoUpload = await bdTube.storage.from(BUCKET).upload(videoPath, videoFile, {
-    cacheControl: "3600", upsert: false, contentType: videoFile.type
-  });
-  if (videoUpload.error) {
-    msg.textContent = "ভিডিও আপলোড ব্যর্থ: " + videoUpload.error.message;
-    button.disabled = false; return;
-  }
-
-  if (thumbFile) {
-    const thumbPath = folder + "/" + crypto.randomUUID() + "-" + thumbFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const thumbUpload = await bdTube.storage.from(BUCKET).upload(thumbPath, thumbFile, {
-      cacheControl: "3600", upsert: false, contentType: thumbFile.type
+function setProgress(percent){$("progressBar").style.width=Math.max(0,Math.min(100,percent))+"%";}
+function tusUpload(file,path,token){
+  return new Promise((resolve,reject)=>{
+    const upload=new tus.Upload(file,{
+      endpoint:BD_TUBE_URL+"/storage/v1/upload/resumable",
+      retryDelays:[0,1000,3000,5000,10000,20000],
+      chunkSize:6*1024*1024,
+      headers:{authorization:"Bearer "+token,apikey:BD_TUBE_KEY,"x-upsert":"false"},
+      metadata:{bucketName:BUCKET,objectName:path,contentType:file.type,cacheControl:"3600"},
+      onError:error=>reject(error),
+      onProgress:(bytesUploaded,bytesTotal)=>{setProgress(bytesTotal?bytesUploaded/bytesTotal*100:0);$("uploadMessage").textContent=`ভিডিও আপলোড হচ্ছে: ${Math.round(bytesUploaded/bytesTotal*100)}%`;},
+      onSuccess:()=>resolve()
     });
-    if (thumbUpload.error) {
-      msg.textContent = "ভিডিও উঠেছে, কিন্তু Thumbnail আপলোড হয়নি: " + thumbUpload.error.message;
-      button.disabled = false; return;
-    }
-    thumbnailPath = thumbPath;
-  }
-
-  const { error } = await bdTube.from("videos").insert({
-    owner_id: currentUser.id,
-    title, description, category,
-    video_path: videoPath,
-    thumbnail_path: thumbnailPath,
-    status: "published"
+    upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start();}).catch(()=>upload.start());
   });
-
-  if (error) {
-    msg.textContent = "ফাইল Storage-এ উঠেছে, কিন্তু Database-এ যোগ হয়নি: " + error.message;
-    button.disabled = false; return;
-  }
-
-  msg.textContent = "অভিনন্দন! ভিডিও সফলভাবে BD TUBE-এ আপলোড হয়েছে।";
-  document.getElementById("title").value = "";
-  document.getElementById("description").value = "";
-  document.getElementById("videoFile").value = "";
-  document.getElementById("thumbnailFile").value = "";
-  document.getElementById("preview").style.display = "none";
-  button.disabled = false;
-  await loadVideos();
-  showPage("home");
 }
-async function deleteVideo(id) {
-  if (!currentUser || !confirm("এই ভিডিওর রেকর্ড মুছে ফেলবেন?")) return;
-  const video = allVideos.find(v => v.id === id);
-  if (!video) return;
-  const paths = [video.video_path, video.thumbnail_path].filter(Boolean);
-  const { error: storageError } = await bdTube.storage.from(BUCKET).remove(paths);
-  if (storageError) { alert("ফাইল মুছতে সমস্যা: " + storageError.message); return; }
-  const { error } = await bdTube.from("videos").delete().eq("id", id).eq("owner_id", currentUser.id);
-  if (error) { alert("ভিডিও মুছতে সমস্যা: " + error.message); return; }
-  await loadVideos();
+async function uploadVideo(){
+  const msg=$("uploadMessage"),button=$("uploadButton"),title=$("title").value.trim(),description=$("description").value.trim(),category=$("category").value,videoFile=$("videoFile").files[0],thumbFile=$("thumbnailFile").files[0];
+  if(uploadInProgress)return;
+  if(!currentUser){msg.textContent="আগে Login করো।";return;}
+  if(!title||!videoFile){msg.textContent="ভিডিওর নাম লিখো এবং ভিডিও ফাইল নির্বাচন করো।";return;}
+  if(videoFile.size>MAX_VIDEO_SIZE){msg.textContent="ভিডিও ফাইল 500 MB-এর বেশি।";return;}
+  if(!videoFile.type.startsWith("video/")){msg.textContent="সঠিক ভিডিও ফাইল নির্বাচন করো।";return;}
+  if(thumbFile&&!["image/jpeg","image/png","image/webp"].includes(thumbFile.type)){msg.textContent="Thumbnail JPG, PNG অথবা WEBP হতে হবে।";return;}
+  uploadInProgress=true;updateUploadAccess();setProgress(0);
+  const folder=currentUser.id,videoPath=folder+"/"+crypto.randomUUID()+"-"+videoFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  let thumbnailPath=null,videoUploaded=false;
+  try{
+    const {data:sessionData,error:sessionError}=await bdTube.auth.getSession();
+    if(sessionError||!sessionData.session)throw new Error("Login session পাওয়া যায়নি। আবার Login করো।");
+    msg.textContent="ভিডিও আপলোড শুরু হচ্ছে...";
+    await tusUpload(videoFile,videoPath,sessionData.session.access_token);videoUploaded=true;
+    if(thumbFile){
+      msg.textContent="Thumbnail আপলোড হচ্ছে...";
+      thumbnailPath=folder+"/"+crypto.randomUUID()+"-"+thumbFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      const {error:thumbError}=await bdTube.storage.from(BUCKET).upload(thumbnailPath,thumbFile,{cacheControl:"3600",upsert:false,contentType:thumbFile.type});
+      if(thumbError)throw new Error("ভিডিও উঠেছে, কিন্তু Thumbnail আপলোড হয়নি: "+thumbError.message);
+    }
+    const {error}=await bdTube.from("videos").insert({owner_id:currentUser.id,title,description,category,video_path:videoPath,thumbnail_path:thumbnailPath,status:"published"});
+    if(error)throw new Error("ফাইল Storage-এ উঠেছে, কিন্তু Database-এ যোগ হয়নি: "+error.message);
+    msg.textContent="অভিনন্দন! ভিডিও সফলভাবে BD Tube-এ আপলোড হয়েছে।";
+    $("title").value="";$("description").value="";$("videoFile").value="";$("thumbnailFile").value="";$("preview").style.display="none";setProgress(100);
+    await loadVideos();showPage("home");
+  }catch(error){
+    msg.textContent="আপলোড ব্যর্থ: "+(error?.message||"অজানা সমস্যা");
+    // Database insert ব্যর্থ হলে Storage-এ পড়ে থাকা ফাইল স্বয়ংক্রিয়ভাবে সরানোর চেষ্টা
+    if(videoUploaded&&!allVideos.some(v=>v.video_path===videoPath)){
+      const paths=[videoPath,thumbnailPath].filter(Boolean);
+      await bdTube.storage.from(BUCKET).remove(paths).catch(()=>{});
+    }
+  }finally{uploadInProgress=false;updateUploadAccess();}
 }
-async function shareVideo(id) {
-  const url = location.href.split("#")[0] + "#video-" + id;
-  if (navigator.share) {
-    try { await navigator.share({ title: "BD Tube", url }); } catch(e) {}
-  } else if (navigator.clipboard) {
-    await navigator.clipboard.writeText(url);
-    alert("লিংক কপি হয়েছে।");
-  } else alert(url);
+function openVideo(id){
+  const v=allVideos.find(item=>item.id===id);if(!v){$("watchContent").innerHTML='<div class="empty">ভিডিওটি পাওয়া যায়নি।</div>';showPage("watch");return;}
+  location.hash="video-"+encodeURIComponent(id);
+  $("watchContent").innerHTML=`<article class="player-card"><video controls playsinline preload="metadata" src="${safeText(publicUrl(v.video_path))}"></video><div class="player-content"><h1 class="player-title">${safeText(v.title)}</h1><div class="video-meta">${safeText(v.category||"Other")} · ${formatDate(v.created_at)}</div>${v.description?`<p class="video-desc">${safeText(v.description)}</p>`:""}<div class="player-actions"><button class="btn btn-soft" onclick="shareVideo('${safeText(v.id)}')">↗ Share Video</button><button class="btn btn-primary" onclick="startRoomForVideo('${safeText(v.id)}')">👥 Watch Together</button>${currentUser&&currentUser.id===v.owner_id?`<button class="btn btn-soft" onclick="deleteVideo('${safeText(v.id)}')">🗑 Delete Video</button>`:""}</div></div></article>`;
+  showPage("watch");
 }
-document.getElementById("videoFile").addEventListener("change", function() {
-  const file = this.files[0];
-  const preview = document.getElementById("preview");
-  if (!file) { preview.style.display = "none"; return; }
-  preview.src = URL.createObjectURL(file);
-  preview.style.display = "block";
+function handleDeepLink(){
+  const match=location.hash.match(/^#video-(.+)$/);if(!match)return;
+  let id;try{id=decodeURIComponent(match[1]);}catch{id=match[1];}
+  const v=allVideos.find(item=>item.id===id);if(v)openVideo(id);
+}
+async function shareVideo(id){
+  const url=location.origin+location.pathname+"#video-"+encodeURIComponent(id);
+  try{
+    if(navigator.share)await navigator.share({title:"BD Tube Video",url});
+    else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert("ভিডিও লিংক কপি হয়েছে।");}
+    else prompt("ভিডিও লিংক কপি করো:",url);
+  }catch(error){if(error?.name!=="AbortError")prompt("ভিডিও লিংক কপি করো:",url);}
+}
+async function deleteVideo(id){
+  if(!currentUser||!confirm("এই ভিডিও এবং তার ফাইল মুছে ফেলতে চাও?"))return;
+  const video=allVideos.find(v=>v.id===id);if(!video||video.owner_id!==currentUser.id)return;
+  const paths=[video.video_path,video.thumbnail_path].filter(Boolean);
+  const {error:storageError}=await bdTube.storage.from(BUCKET).remove(paths);
+  if(storageError){alert("Storage ফাইল মুছতে সমস্যা: "+storageError.message);return;}
+  const {error}=await bdTube.from("videos").delete().eq("id",id).eq("owner_id",currentUser.id);
+  if(error){alert("Database থেকে রেকর্ড মুছতে সমস্যা: "+error.message);return;}
+  if(location.hash==="#video-"+encodeURIComponent(id))location.hash="";
+  await loadVideos();showPage("profile");
+}
+function renderMyVideos(){
+  if(!$("myVideos"))return;
+  if(!currentUser){$("myVideos").innerHTML='<div class="empty">নিজের ভিডিও দেখতে Login করো।</div>';return;}
+  const mine=allVideos.filter(v=>v.owner_id===currentUser.id);
+  $("myVideos").innerHTML=mine.length?`<div class="video-grid">${mine.map(v=>videoCard(v,true)).join("")}</div>`:'<div class="empty">তুমি এখনো কোনো ভিডিও আপলোড করোনি।</div>';
+}
+$("search").addEventListener("input",renderVideos);
+$("videoFile").addEventListener("change",function(){
+  const file=this.files[0],preview=$("preview");
+  if(!file){preview.style.display="none";preview.removeAttribute("src");return;}
+  preview.src=URL.createObjectURL(file);preview.style.display="block";
 });
-bdTube.auth.onAuthStateChange(() => { refreshAuth(); });
-refreshAuth();
-loadVideos();
+bdTube.auth.onAuthStateChange(()=>{refreshAuth();});
+window.addEventListener("hashchange",handleDeepLink);
+
+/* Watch Together: Supabase Realtime broadcast room (room membership is ephemeral).
+   The host's player state is broadcast to peers; chat and room controls are live. */
+let wtRoom = null, wtChannel = null, wtHost = false, wtVideo = null, wtApplyingRemote = false;
+let wtLastState = {playing:false,time:0,updatedAt:Date.now()};
+function populateRoomVideos(){
+  const sel=$("roomVideoSelect"); if(!sel)return;
+  const old=sel.value;
+  sel.innerHTML='<option value="">ভিডিও বেছে নাও</option>'+allVideos.map(v=>`<option value="${safeText(v.id)}">${safeText(v.title)}</option>`).join("");
+  if(old&&allVideos.some(v=>v.id===old))sel.value=old;
+}
+function makeRoomId(){return Math.random().toString(36).slice(2,6).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase();}
+function startRoomForVideo(id){$("roomVideoSelect").value=id;createWatchRoom();}
+async function createWatchRoom(){
+  const id=$("roomVideoSelect").value,video=allVideos.find(v=>v.id===id);
+  if(!video){$("roomStatus").textContent="Room তৈরি করতে আগে একটি ভিডিও নির্বাচন করো।";showPage("together");return;}
+  const room=makeRoomId();await connectWatchRoom(room,video,true);
+}
+function joinWatchRoomPrompt(){const room=$("roomCodeInput").value.trim().toUpperCase();if(!room){$("roomStatus").textContent="Room ID লিখো।";return;}connectWatchRoom(room,null,false);}
+async function connectWatchRoom(room,video,isHost){
+  if(wtChannel)await leaveWatchRoom(false);
+  wtRoom=room;wtHost=isHost;wtVideo=video;wtLastState={playing:false,time:0,updatedAt:Date.now()};
+  $("roomStatus").textContent="Room-এ Connect হচ্ছে…";
+  $("roomPanel").style.display="block";$("roomCodeDisplay").textContent=room;$("roomCodeInput").value=room;
+  $("roomRole").textContent=isHost?"👑 Host — playback control তোমার":"👥 Guest — Host-এর সঙ্গে দেখছ";
+  $("roomPlayerWrap").style.display="block";
+  if(video)renderRoomPlayer(video);
+  const channel=bdTube.channel("bdtube-watch-"+room,{config:{broadcast:{self:false}}});
+  wtChannel=channel;
+  channel.on("broadcast",{event:"player-state"},payload=>{
+    if(wtHost||!$("roomSyncToggle").checked)return;
+    const s=payload.payload;if(!s||!Number.isFinite(s.time))return;
+    wtLastState=s;applyRoomState(s);
+  });
+  channel.on("broadcast",{event:"room-video"},payload=>{
+    if(wtHost)return;const v=allVideos.find(x=>x.id===payload.payload?.videoId);
+    if(v){wtVideo=v;renderRoomPlayer(v);}
+  });
+  channel.on("broadcast",{event:"chat"},payload=>addRoomChat(payload.payload));
+  const status=await channel.subscribe(async s=>{
+    if(s==="SUBSCRIBED"){
+      $("roomStatus").textContent="Connected! বন্ধুদের Invite Link বা Room ID পাঠাও।";
+      if(isHost&&video)await channel.send({type:"broadcast",event:"room-video",payload:{videoId:video.id}});
+      else if(!isHost){await channel.send({type:"broadcast",event:"request-state",payload:{}});}
+    }else if(s==="CHANNEL_ERROR"||s==="TIMED_OUT")$("roomStatus").textContent="Realtime connection সমস্যা। Internet ও Supabase Realtime সেটিংস চেক করো।";
+  });
+  channel.on("broadcast",{event:"request-state"},()=>{if(wtHost)sendRoomState();});
+  if(!video&&!isHost){$("roomStatus").textContent="Room-এ Join হয়েছে। Host ভিডিও চালু করলে এখানে আসবে।";const fromHash=new URLSearchParams(location.search).get("roomVideo");if(fromHash){const v=allVideos.find(x=>x.id===fromHash);if(v){wtVideo=v;renderRoomPlayer(v);}}}
+  showPage("together");
+}
+function renderRoomPlayer(v){
+  wtVideo=v;
+  $("roomPlayerWrap").innerHTML=`<article class="player-card"><video id="roomVideoPlayer" controls playsinline preload="metadata" src="${safeText(publicUrl(v.video_path))}"></video><div class="player-content"><h2>${safeText(v.title)}</h2><p class="video-meta">${safeText(v.category||"Other")} · Shared room video</p></div></article>`;
+  const player=$("roomVideoPlayer");
+  player.addEventListener("play",()=>{if(wtHost&&!wtApplyingRemote)sendRoomState(true);});
+  player.addEventListener("pause",()=>{if(wtHost&&!wtApplyingRemote)sendRoomState(false);});
+  player.addEventListener("seeked",()=>{if(wtHost&&!wtApplyingRemote)sendRoomState();});
+  player.addEventListener("timeupdate",()=>{if(wtHost&&!wtApplyingRemote&&player.currentTime-wtLastState.time>4)sendRoomState();});
+  player.addEventListener("loadedmetadata",()=>{if(!wtHost)applyRoomState(wtLastState);});
+  if(!wtHost&&$("roomHostOnlyToggle").checked){player.controls=false;player.addEventListener("click",()=>{});}
+}
+async function sendRoomState(forcePlaying){
+  if(!wtChannel)return;const p=$("roomVideoPlayer");if(!p)return;
+  const state={playing:typeof forcePlaying==="boolean"?forcePlaying:!p.paused,time:p.currentTime,updatedAt:Date.now(),videoId:wtVideo?.id};
+  wtLastState=state;await wtChannel.send({type:"broadcast",event:"player-state",payload:state});
+}
+async function applyRoomState(state){
+  const p=$("roomVideoPlayer");if(!p||wtHost)return;
+  wtApplyingRemote=true;
+  try{
+    const target=Math.max(0,state.time+(state.playing?(Date.now()-state.updatedAt)/1000:0));
+    if(Math.abs(p.currentTime-target)>2)p.currentTime=target;
+    if(state.playing){const promise=p.play();if(promise?.catch)promise.catch(()=>{});}else p.pause();
+  }catch(e){console.warn("Sync state apply failed",e);}finally{setTimeout(()=>wtApplyingRemote=false,250);}
+}
+function addRoomChat(message){
+  if(!message||typeof message.text!=="string")return;
+  const box=$("roomChat"),line=document.createElement("div");line.className="chat-message";
+  line.innerHTML=`<strong>${safeText(message.name||"Guest")}</strong><small>${safeText(new Date(message.time||Date.now()).toLocaleTimeString())}</small><div>${safeText(message.text)}</div>`;
+  box.appendChild(line);box.scrollTop=box.scrollHeight;
+}
+async function sendRoomChat(){
+  const text=$("roomChatInput").value.trim();if(!text||!wtChannel)return;
+  const name=currentUser?.email?.split("@")[0]||"Guest";
+  await wtChannel.send({type:"broadcast",event:"chat",payload:{name,text,time:Date.now()}});
+  addRoomChat({name,text,time:Date.now()});$("roomChatInput").value="";
+}
+async function copyRoomLink(){
+  const url=location.origin+location.pathname+"?room="+encodeURIComponent(wtRoom);
+  try{await navigator.clipboard.writeText(url);$("roomStatus").textContent="Invite Link কপি হয়েছে। বন্ধুদের পাঠাও।";}
+  catch{$("roomStatus").textContent="Room ID কপি করে বন্ধুদের পাঠাও: "+wtRoom;}
+}
+async function leaveWatchRoom(updateText=true){
+  if(wtChannel){await bdTube.removeChannel(wtChannel);wtChannel=null;}
+  wtRoom=null;wtHost=false;wtVideo=null;$("roomPanel").style.display="none";$("roomPlayerWrap").style.display="none";
+  if(updateText)$("roomStatus").textContent="Room Leave করেছ।";
+}
+window.addEventListener("load",()=>{
+  const room=new URLSearchParams(location.search).get("room");
+  if(room){$("roomCodeInput").value=room;setTimeout(()=>{if(allVideos.length)joinWatchRoomPrompt();},700);}
+});
+
+refreshAuth();loadVideos();
 </script>
+<!-- Watch Together uses Supabase Realtime Broadcast; configure Realtime access policies for your project. -->
 </body>
 </html>
